@@ -1,0 +1,33 @@
+# Outputs and generated media
+out/
+reports/
+*.wav
+*.mp3
+*.mp4
+*.mov
+
+# Demo assets created by scripts/make_demo_assets.py (keep the README)
+examples/assets/*
+!examples/assets/README.md
+
+# Env
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+
+# Tooling
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/

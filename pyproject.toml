@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "elevenlabs-shorts-pipeline-ko"
+version = "0.1.0"
+description = "Korean YouTube Shorts pipeline: script JSON -> ElevenLabs TTS with timestamps -> SRT/ASS subtitles -> BGM fade-out -> ffmpeg 9:16 render -> thumbnail template"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Sangseon Lee" }]
+keywords = ["elevenlabs", "tts", "shorts", "korean", "ffmpeg", "subtitles", "automation"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Multimedia :: Video",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+shorts-pipeline = "shorts_pipeline.cli:main"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+packages = ["shorts_pipeline"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"

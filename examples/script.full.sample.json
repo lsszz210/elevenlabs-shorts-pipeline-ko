@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "title": "텀블러 냄새 없애는 3단계",
+  "slug": "tumbler-clean-3steps-full",
+  "language": "ko",
+  "voice": {
+    "voice_id": "",
+    "model_id": "eleven_multilingual_v2",
+    "stability": 0.4,
+    "similarity_boost": 0.8,
+    "style": 0.0,
+    "use_speaker_boost": true,
+    "speed": 1.0,
+    "atempo": 1.08,
+    "output_format": "mp3_44100_128"
+  },
+  "narration_gap_seconds": 0.2,
+  "scenes": [
+    {
+      "id": "hook",
+      "on_screen": "텀블러 냄새, 3단계면 끝",
+      "background": "assets/bg_hook.png",
+      "text": "텀블러에서 냄새가 날 때는 그냥 물로만 헹구지 마세요. 지금부터 3단계면 충분합니다."
+    },
+    {
+      "id": "step1",
+      "on_screen": "1. 베이킹소다 1스푼",
+      "background": "assets/bg_hook.png",
+      "text": "첫 번째, 미지근한 물에 베이킹소다 한 스푼을 넣고 십 분 정도 담가 두세요."
+    },
+    {
+      "id": "step2",
+      "on_screen": "2. 뚜껑 고무패킹까지",
+      "background": "assets/bg_mid.png",
+      "text": "두 번째, 뚜껑의 고무 패킹을 분리해서 작은 솔로 안쪽까지 꼼꼼하게 씻어 주세요."
+    },
+    {
+      "id": "step3",
+      "on_screen": "3. 완전히 말리기",
+      "background": "assets/bg_mid.png",
+      "text": "세 번째, 식초 물에 한 번 더 헹군 뒤 완전히 뒤집어서 말리면 냄새가 사라집니다."
+    },
+    {
+      "id": "cta",
+      "on_screen": "저장해 두고 꺼내 쓰세요",
+      "background": "assets/bg_cta.png",
+      "text": "오늘 알려드린 방법, 저장해 두고 필요할 때 꺼내 쓰세요."
+    }
+  ],
+  "bgm": {
+    "file": "assets/demo_bgm.wav",
+    "volume_db": -18.0,
+    "fade_in_seconds": 0.8,
+    "fade_out_seconds": 2.5
+  },
+  "subtitles": {
+    "max_chars": 16,
+    "max_lines": 2,
+    "font_name": "Noto Sans KR",
+    "font_size": 62,
+    "margin_v": 260,
+    "outline": 3,
+    "shadow": 1,
+    "primary_color": "&H00FFFFFF",
+    "outline_color": "&H00000000"
+  },
+  "output": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "crf": 20,
+    "preset": "medium",
+    "audio_bitrate": "192k",
+    "background_blur": 24,
+    "background_brightness": -0.06
+  },
+  "thumbnail": {
+    "headline": "텀블러 냄새 없애는 3단계",
+    "subheadline": "베이킹소다부터 고무패킹까지",
+    "badge": "살림 꿀팁",
+    "accent_color": "#FFD400",
+    "background": "assets/bg_hook.png",
+    "font_file": ""
+  },
+  "disclosure": "음성은 AI로 합성했습니다.",
+  "hashtags": ["#텀블러세척", "#텀블러냄새", "#주방살림", "#생활꿀팁", "#베이킹소다", "#살림팁", "#자취꿀팁", "#홈카페"],
+  "description_hook": "텀블러 냄새 없애는 3단계 | 베이킹소다·고무패킹·완전 건조",
+  "cta": "더 많은 생활 꿀팁은 프로필 링크에서 확인하세요."
+}

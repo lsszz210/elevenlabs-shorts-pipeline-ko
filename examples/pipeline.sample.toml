@@ -1,0 +1,15 @@
+# Pipeline configuration (every field is optional).
+# Copy next to your script or pass it with --config.
+
+[paths]
+ffmpeg = "ffmpeg"
+ffprobe = "ffprobe"
+
+[elevenlabs]
+api_base = "https://api.elevenlabs.io"
+timeout_seconds = 60
+
+[fonts]
+# Optional path to a commercial-free Korean font for the PNG thumbnail.
+# Falls back to the SHORTS_FONT_FILE environment variable and common system font paths.
+default_font_file = ""
