@@ -1,0 +1,36 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Ensure ffmpeg is available
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y ffmpeg fonts-noto-cjk
+          fi
+          ffmpeg -version | head -n 1
+      - name: Secret and PII scan
+        run: python3 scripts/scan_secrets.py .
+      - name: Validate sample script
+        run: PYTHONPATH=src python3 -m shorts_pipeline validate --script examples/script.sample.json --config examples/pipeline.sample.toml
+      - name: Unit tests
+        run: PYTHONPATH=src python3 -m unittest discover -s tests -v
+      - name: Mock dry-run smoke test (no API key)
+        run: PYTHONPATH=src python3 -m shorts_pipeline run --script examples/script.sample.json --config examples/pipeline.sample.toml --out /tmp/shorts-smoke --mode mock --dry-run --quiet
