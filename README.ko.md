@@ -19,8 +19,12 @@
   사용해 한국어 자막이 실제 발음 위치에 맞춰집니다. 정렬 정보가 없을 때만 비례 추정으로
   대체하고 매니페스트에 경고를 남깁니다.
 - **쇼츠를 "완성돼 보이게" 하는 디테일** — `speed=1.0` 합성 후 피치 유지 `atempo`,
-  BGM 마지막 **2~3초 `afade=t=out`**, 내레이션은 끝까지, 장면별 배경 전환, 가독성 있는
+  BGM 마지막 **2~3초 `afade=t=out`**(페이드 곡선 선택, 내레이션 아래 사이드체인 더킹 선택 가능),
+  EBU R128 라우드니스 정규화, 내레이션은 끝까지, 장면별 배경 전환, 가독성 있는
   ASS 자막(외곽선·여백), 1080×1920 H.264/AAC `+faststart`.
+- **한국어·영문 자막 모두 지원** — `wrap_mode`=`auto`(한글은 글자 단위, 영문은 단어 단위),
+  `char`, `word`. 단어 단위는 영단어를 중간에서 자르지 않으며, `3.5`·`v1.1` 같은
+  소수·버전은 문장 경계로 취급하지 않습니다.
 - **모의 모드(API 키 불필요)** — 결정적인 합성 톤과 추정 정렬로 CI·단위 테스트에서
   파이프라인 전체를 검증합니다. 모의 실행은 `simulated: true`와 `MOCK RUN` 고지로
   실제 음성과 구분됩니다.
@@ -61,10 +65,24 @@ python3 -m shorts_pipeline run --script examples/script.sample.json \
 OK: slug=tumbler-clean-3steps scenes=5 language=ko
 estimated narration: raw=24.5s atempo=1.08 final=22.6s
 bgm=no fade_out=2.5s | subtitles max_chars=16 max_lines=2 | output=1080x1920@30fps | ffmpeg=ffmpeg
+wrap_mode=auto | bgm curve=tri duck=False | loudnorm=off
 
 mode: mock  simulated: True  duration: 22.64s  cues: 9
 files: video, subtitles_srt, subtitles_ass, thumbnail_svg, thumbnail_png, description, manifest
 NOTE: mock run — synthetic tone audio (not a real voice)
+```
+
+### 영문 샘플 (단어 단위 줄바꿈 + BGM 더킹 + 라우드니스 정규화)
+
+`examples/script.en.sample.json`은 v1.1.0 옵션을 적용한 영문 대본입니다:
+`wrap_mode: "word"`, `fade_curve: "qsin"`, `duck: true`(`bgm.file`을 채우면 즉시 동작),
+`loudnorm` 활성화.
+
+```bash
+python3 -m shorts_pipeline validate --script examples/script.en.sample.json \
+  --config examples/pipeline.sample.toml
+python3 -m shorts_pipeline run --script examples/script.en.sample.json \
+  --config examples/pipeline.sample.toml --out out/demo-en --mode mock
 ```
 
 ### BGM·장면별 배경·썸네일까지 포함한 전체 샘플
@@ -123,12 +141,16 @@ python3 -m shorts_pipeline run --script my_episode.json --out out/ep01 --mode li
     { "id": "hook", "on_screen": "텀블러 냄새, 3단계면 끝", "background": "", "text": "..." }
     // 장면 1~12개, id 중복 금지, text 700자 이하, background 선택
   ],
-  "bgm": { "file": "", "volume_db": -18.0, "fade_in_seconds": 0.8, "fade_out_seconds": 2.5 },
+  "bgm": { "file": "", "volume_db": -18.0, "fade_in_seconds": 0.8, "fade_out_seconds": 2.5,
+           "fade_curve": "tri", "duck": false, "duck_ratio": 8.0, "duck_threshold_db": -26.0,
+           "duck_attack_ms": 5.0, "duck_release_ms": 300.0 },
   "subtitles": { "max_chars": 16, "max_lines": 2, "font_name": "Noto Sans KR",
                  "font_size": 62, "margin_v": 260, "outline": 3, "shadow": 1,
-                 "primary_color": "&H00FFFFFF", "outline_color": "&H00000000" },
+                 "primary_color": "&H00FFFFFF", "outline_color": "&H00000000",
+                 "wrap_mode": "auto" },                    // auto | char | word
   "output": { "width": 1080, "height": 1920, "fps": 30, "crf": 20, "preset": "medium",
-              "audio_bitrate": "192k", "background_blur": 24, "background_brightness": -0.06 },
+              "audio_bitrate": "192k", "background_blur": 24, "background_brightness": -0.06,
+              "loudnorm": { "enabled": false, "target_lufs": -14.0, "true_peak_db": -1.5, "lra": 11.0 } },
   "thumbnail": { "headline": "...", "subheadline": "...", "badge": "살림 꿀팁",
                  "accent_color": "#FFD400", "background": "", "font_file": "" },
   "disclosure": "음성은 AI로 합성했습니다.",
@@ -140,7 +162,27 @@ python3 -m shorts_pipeline run --script my_episode.json --out out/ep01 --mode li
 
 잘못된 필드는 `scenes[2].text: must not be empty`처럼 필드 경로와 함께 거부됩니다.
 `background`, `bgm.file`, `thumbnail.background`, `thumbnail.font_file`의 상대 경로는
-대본 파일이 있는 폴더를 기준으로 해석합니다.
+대본 파일이 있는 폴더를 기준으로 해석합니다. 위의 v1.1.0 필드는 모두 선택 사항이라
+v0.1.0 대본도 그대로 동작합니다.
+
+### 자막 줄바꿈 모드 (`subtitles.wrap_mode`)
+
+| 값 | 동작 |
+| --- | --- |
+| `auto` (기본) | 장면 텍스트에 한글이 있으면 `char`, 없으면 `word` |
+| `char` | `max_chars`에서 글자 단위로 자름 (기존 동작 — 한국어에 적합) |
+| `word` | 공백에서만 줄바꿈. 영단어는 절대 중간에서 자르지 않음 (`max_chars`보다 긴 URL 같은 토큰만 최후 수단으로 분할) |
+
+### 오디오 프로파일 (`bgm.*`, `output.loudnorm`)
+
+| 필드 | 기본값 | 의미 |
+| --- | --- | --- |
+| `bgm.fade_curve` | `tri` | 페이드 인/아웃 `afade` 곡선: `tri`, `qsin`, `hsin`, `esin`, `log`, `par`, `exp`, `qua`, `cub`, `squ`, `cbr` |
+| `bgm.duck` | `false` | 내레이션을 키 신호로 BGM을 사이드체인 압축(더킹) |
+| `bgm.duck_ratio` / `duck_threshold_db` | `8.0` / `-26.0` | 더킹 강도(1~20)와 동작 임계값(−60~0 dB) |
+| `bgm.duck_attack_ms` / `duck_release_ms` | `5.0` / `300.0` | 더킹 엔벨로프(밀리초) |
+| `output.loudnorm.enabled` | `false` | 최종 믹스에 EBU R128 라우드니스 정규화 적용 |
+| `output.loudnorm.target_lufs` / `true_peak_db` / `lra` | `-14.0` / `-1.5` / `11.0` | 목표 라우드니스(−30~−8 LUFS), 트루피크 상한(−9~0 dB), 라우드니스 레인지(1~50) |
 
 ## 출력 폴더
 
@@ -167,7 +209,7 @@ out/demo/
 2. 장면 오디오와 간격을 이어 `narration_raw.wav` 생성.
 3. 문자 정렬로 자막 큐 생성 → `1/atempo` 배율 보정.
 4. 배경 복사·생성 후 장면 길이와 함께 ffconcat 목록 작성.
-5. ffmpeg 명령 하나로 영상 + ASS 자막 굽기 + 내레이션 `atempo` + BGM `afade` 믹스 → `video.mp4`.
+5. ffmpeg 명령 하나로 영상 + ASS 자막 굽기 + 내레이션 `atempo` + BGM `afade` 믹스(선택: 더킹, `loudnorm`) → `video.mp4`.
 6. 썸네일 SVG(+ `drawtext` PNG), 설명문, 매니페스트 작성.
 
 ## 게시 전 체크리스트 (요약)

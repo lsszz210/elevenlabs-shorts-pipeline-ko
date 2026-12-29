@@ -21,9 +21,13 @@ script JSON → ElevenLabs TTS with character timestamps → SRT/ASS subtitles
   the spoken syllable. Falls back to proportional timing only when alignment is
   missing (with a manifest warning).
 - **The details that make a Shorts look finished**: pitch-preserving `atempo`
-  after `speed=1.0` synthesis, 2–3 s BGM `afade=t=out`, narration played to the
-  end, per-scene background cuts, ASS subtitles with readable outline/margins,
-  and a 1080×1920 H.264/AAC `+faststart` export.
+  after `speed=1.0` synthesis, 2–3 s BGM `afade=t=out` (with selectable fade curve
+  and optional sidechain ducking under the narration), EBU R128 loudness
+  normalisation, narration played to the end, per-scene background cuts, ASS
+  subtitles with readable outline/margins, and a 1080×1920 H.264/AAC `+faststart` export.
+- **Korean and Latin-script subtitles**: `wrap_mode` = `auto` (Hangul → char wrap,
+  English → word wrap), `char` or `word`. Word wrap never splits a word, and
+  sentence splitting ignores decimals/version numbers like `3.5` or `v1.1`.
 - **Mock mode, zero API key.** A deterministic synthetic tone + estimated
   alignment exercises the whole pipeline in CI and unit tests. Every mock run
   is labelled `simulated: true` with a `MOCK RUN` disclaimer.
@@ -65,10 +69,24 @@ python3 -m shorts_pipeline run --script examples/script.sample.json \
 OK: slug=tumbler-clean-3steps scenes=5 language=ko
 estimated narration: raw=24.5s atempo=1.08 final=22.6s
 bgm=no fade_out=2.5s | subtitles max_chars=16 max_lines=2 | output=1080x1920@30fps | ffmpeg=ffmpeg
+wrap_mode=auto | bgm curve=tri duck=False | loudnorm=off
 
 mode: mock  simulated: True  duration: 22.64s  cues: 9
 files: video, subtitles_srt, subtitles_ass, thumbnail_svg, thumbnail_png, description, manifest
 NOTE: mock run — synthetic tone audio (not a real voice)
+```
+
+### English sample (word wrap + BGM ducking + loudness normalisation)
+
+`examples/script.en.sample.json` is an English script that uses the v1.1.0
+options: `wrap_mode: "word"`, `fade_curve: "qsin"`, `duck: true` (activates as
+soon as you set `bgm.file`) and `loudnorm` enabled.
+
+```bash
+python3 -m shorts_pipeline validate --script examples/script.en.sample.json \
+  --config examples/pipeline.sample.toml
+python3 -m shorts_pipeline run --script examples/script.en.sample.json \
+  --config examples/pipeline.sample.toml --out out/demo-en --mode mock
 ```
 
 ### Full sample (BGM + per-scene backgrounds + thumbnail PNG)
@@ -129,12 +147,16 @@ supported `output_format`s and troubleshooting.
     { "id": "hook", "on_screen": "텀블러 냄새, 3단계면 끝", "background": "", "text": "..." }
     // 1–12 scenes, unique ids, text ≤ 700 chars, background optional
   ],
-  "bgm": { "file": "", "volume_db": -18.0, "fade_in_seconds": 0.8, "fade_out_seconds": 2.5 },
+  "bgm": { "file": "", "volume_db": -18.0, "fade_in_seconds": 0.8, "fade_out_seconds": 2.5,
+           "fade_curve": "tri", "duck": false, "duck_ratio": 8.0, "duck_threshold_db": -26.0,
+           "duck_attack_ms": 5.0, "duck_release_ms": 300.0 },
   "subtitles": { "max_chars": 16, "max_lines": 2, "font_name": "Noto Sans KR",
                  "font_size": 62, "margin_v": 260, "outline": 3, "shadow": 1,
-                 "primary_color": "&H00FFFFFF", "outline_color": "&H00000000" },
+                 "primary_color": "&H00FFFFFF", "outline_color": "&H00000000",
+                 "wrap_mode": "auto" },                    // auto | char | word
   "output": { "width": 1080, "height": 1920, "fps": 30, "crf": 20, "preset": "medium",
-              "audio_bitrate": "192k", "background_blur": 24, "background_brightness": -0.06 },
+              "audio_bitrate": "192k", "background_blur": 24, "background_brightness": -0.06,
+              "loudnorm": { "enabled": false, "target_lufs": -14.0, "true_peak_db": -1.5, "lra": 11.0 } },
   "thumbnail": { "headline": "...", "subheadline": "...", "badge": "살림 꿀팁",
                  "accent_color": "#FFD400", "background": "", "font_file": "" },
   "disclosure": "음성은 AI로 합성했습니다.",
@@ -146,7 +168,27 @@ supported `output_format`s and troubleshooting.
 
 Invalid fields are rejected with a field path (e.g. `scenes[2].text: must not be empty`).
 Relative paths (`background`, `bgm.file`, `thumbnail.background`, `thumbnail.font_file`)
-resolve against the script file's directory.
+resolve against the script file's directory. All v1.1.0 fields above are optional —
+scripts written for v0.1.0 keep working unchanged.
+
+### Subtitle wrap modes (`subtitles.wrap_mode`)
+
+| Value | Behaviour |
+| --- | --- |
+| `auto` (default) | `char` when the scene text contains Hangul, `word` otherwise |
+| `char` | Hard cut at `max_chars` (original behaviour — best for Korean) |
+| `word` | Break at spaces only; a Latin word is never split (a single token longer than `max_chars`, e.g. a URL, is split as a last resort) |
+
+### Audio profiles (`bgm.*`, `output.loudnorm`)
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `bgm.fade_curve` | `tri` | ffmpeg `afade` curve for fade-in/out: `tri`, `qsin`, `hsin`, `esin`, `log`, `par`, `exp`, `qua`, `cub`, `squ`, `cbr` |
+| `bgm.duck` | `false` | Sidechain-compress the BGM under the narration (`sidechaincompress`) |
+| `bgm.duck_ratio` / `duck_threshold_db` | `8.0` / `-26.0` | Ducking strength (1–20) and trigger level (−60–0 dB) |
+| `bgm.duck_attack_ms` / `duck_release_ms` | `5.0` / `300.0` | Ducking envelope in milliseconds |
+| `output.loudnorm.enabled` | `false` | Apply EBU R128 loudness normalisation to the final mix |
+| `output.loudnorm.target_lufs` / `true_peak_db` / `lra` | `-14.0` / `-1.5` / `11.0` | Loudness target (−30 to −8 LUFS), true-peak ceiling (−9 to 0 dB), loudness range (1–50) |
 
 ## Output directory
 
@@ -176,7 +218,7 @@ module map and timeline model. In short:
 4. Backgrounds are copied/generated and listed in an ffconcat file with
    per-scene durations.
 5. One ffmpeg command renders video + burned-in ASS subtitles + narration
-   `atempo` + BGM `afade` mix → `video.mp4`.
+   `atempo` + BGM `afade` mix (optional ducking and `loudnorm`) → `video.mp4`.
 6. Thumbnail SVG (+ optional PNG via `drawtext`), description and manifest are
    written.
 
@@ -227,6 +269,7 @@ python3 scripts/scan_secrets.py .
 PYTHONPATH=src python3 -m unittest discover -s tests -v
 PYTHONPATH=src python3 -m shorts_pipeline run --script examples/script.sample.json \
   --config examples/pipeline.sample.toml --out /tmp/shorts-smoke --mode mock --dry-run --quiet
+PYTHONPATH=src python3 -m shorts_pipeline validate --script examples/script.en.sample.json
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and

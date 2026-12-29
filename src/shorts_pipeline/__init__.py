@@ -7,5 +7,5 @@ render -> thumbnail template.
 Unofficial community project — not affiliated with or endorsed by ElevenLabs.
 """
 
-__version__ = "0.1.0"
+__version__ = "1.1.0"
 TOOL_NAME = "elevenlabs-shorts-pipeline-ko"

@@ -18,7 +18,7 @@
                       ▼
         ┌───────────────────────────┐
         │ 3. subtitles              │  subtitles.build_cues → subtitles.srt / .ass
-        │    max_chars × max_lines  │  times scaled by 1 / atempo
+        │    max_chars × max_lines  │  wrap_mode auto | char | word; times scaled by 1 / atempo
         └─────────────┬─────────────┘
                       │
                       ▼
@@ -30,7 +30,7 @@
                       ▼
         ┌───────────────────────────┐
         │ 5. compose (ffmpeg)       │  scale/crop/blur → fps → yuv420p → subtitles
-        │    video.py               │  narration atempo + BGM fade-out + amix
+        │    video.py               │  narration atempo + BGM fade-out (+duck) + amix (+loudnorm)
         └─────────────┬─────────────┘
                       │ video.mp4  (1080×1920, 30 fps, H.264 + AAC, faststart)
                       ▼
@@ -48,8 +48,8 @@
 | `config.py` | TOML config (`ffmpeg`, `ffprobe`, ElevenLabs API base, timeout, default font) |
 | `tts.py` | ElevenLabs `/with-timestamps` client, payload/response parsing, `MockTts` |
 | `timing.py` | Alignment validation, Korean syllable/duration estimation, proportional alignment |
-| `subtitles.py` | Phrase/line wrapping, cue timing, SRT and ASS writers |
-| `audio.py` | ffmpeg filter builders: convert to 48 kHz mono WAV, narration `atempo`, BGM `afade`, mix |
+| `subtitles.py` | Wrap mode (`auto`/`char`/`word`), cue timing, SRT and ASS writers |
+| `audio.py` | ffmpeg filter builders: narration `atempo`, BGM `afade` (+curve), sidechain ducking, mix, `loudnorm` |
 | `video.py` | concat list writer, filtergraph + compose command builder, ffmpeg runner, error tail |
 | `thumbnail.py` | SVG template, ffmpeg `drawtext` PNG command, Korean font detection & fallback |
 | `pipeline.py` | Orchestration, warnings, manifest |
@@ -87,7 +87,13 @@ out/short/
    subtitle cues and background segment durations.
 4. `total_seconds = raw_total / atempo`. The compose command cuts video and
    audio to this length (`-t`), pads narration if needed (`apad`), and fades
-   BGM out at `total_seconds - bgm.fade_out_seconds`.
+   BGM out at `total_seconds - bgm.fade_out_seconds` (optional `bgm.fade_curve`).
+5. With `bgm.duck: true`, the narration also feeds a `sidechaincompress` key so
+   the BGM dips under speech; with `output.loudnorm.enabled: true`, the final
+   mix passes through `loudnorm=I=…:TP=…:LRA=…` before AAC encoding.
+6. Subtitle line wrapping follows `subtitles.wrap_mode`: `auto` picks `char`
+   for Hangul text and `word` for Latin text, so English words are never split
+   across lines.
 
 ## Mock vs live vs dry-run
 

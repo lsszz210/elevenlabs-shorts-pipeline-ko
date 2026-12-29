@@ -124,7 +124,12 @@ def build_compose_command(
         raise ValueError("total_seconds must be positive")
     filters = [build_video_filter(output, subtitles_file=subtitles_file, fonts_dir=fonts_dir)]
     filters.extend(
-        build_audio_graph(atempo=atempo, total_seconds=total_seconds, bgm=bgm if bgm_file else None)
+        build_audio_graph(
+            atempo=atempo,
+            total_seconds=total_seconds,
+            bgm=bgm if bgm_file else None,
+            loudnorm=output.loudnorm if output.loudnorm.enabled else None,
+        )
     )
     args = [
         ffmpeg,

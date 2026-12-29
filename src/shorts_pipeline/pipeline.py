@@ -361,6 +361,8 @@ def run_pipeline(
                 "volume_db": script.bgm.volume_db,
                 "fade_in_seconds": script.bgm.fade_in_seconds,
                 "fade_out_seconds": script.bgm.fade_out_seconds,
+                "fade_curve": script.bgm.fade_curve,
+                "duck": script.bgm.duck,
             },
             "subtitles": {
                 "max_chars": script.subtitles.max_chars,
@@ -369,6 +371,7 @@ def run_pipeline(
                 "configured_font_name": script.subtitles.font_name,
                 "font_size": script.subtitles.font_size,
                 "margin_v": script.subtitles.margin_v,
+                "wrap_mode": script.subtitles.wrap_mode,
             },
             "output": {
                 "width": script.output.width,
@@ -377,6 +380,12 @@ def run_pipeline(
                 "crf": script.output.crf,
                 "preset": script.output.preset,
                 "audio_bitrate": script.output.audio_bitrate,
+                "loudnorm": {
+                    "enabled": script.output.loudnorm.enabled,
+                    "target_lufs": script.output.loudnorm.target_lufs,
+                    "true_peak_db": script.output.loudnorm.true_peak_db,
+                    "lra": script.output.loudnorm.lra,
+                },
             },
         },
         "timeline": timeline,

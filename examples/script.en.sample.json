@@ -1,0 +1,97 @@
+{
+  "version": 1,
+  "title": "Stop a Smelly Tumbler in 3 Steps",
+  "slug": "tumbler-clean-3steps-en",
+  "language": "en",
+  "voice": {
+    "voice_id": "",
+    "model_id": "eleven_multilingual_v2",
+    "stability": 0.4,
+    "similarity_boost": 0.8,
+    "style": 0.0,
+    "use_speaker_boost": true,
+    "speed": 1.0,
+    "atempo": 1.08,
+    "output_format": "mp3_44100_128"
+  },
+  "narration_gap_seconds": 0.2,
+  "scenes": [
+    {
+      "id": "hook",
+      "on_screen": "Smelly tumbler? 3 steps",
+      "text": "Does your tumbler still smell after a rinse? Here is the three-step fix I use every week."
+    },
+    {
+      "id": "step1",
+      "on_screen": "1. Baking soda soak",
+      "text": "First, soak it in warm water with one spoon of baking soda for about ten minutes."
+    },
+    {
+      "id": "step2",
+      "on_screen": "2. Scrub the gasket",
+      "text": "Second, pop out the rubber gasket and scrub underneath it with a small brush."
+    },
+    {
+      "id": "step3",
+      "on_screen": "3. Vinegar rinse + dry",
+      "text": "Third, rinse with a splash of vinegar and let it dry upside down completely."
+    },
+    {
+      "id": "cta",
+      "on_screen": "Save it for tonight",
+      "text": "Save this video and try it tonight. Your morning coffee will taste clean again."
+    }
+  ],
+  "bgm": {
+    "file": "",
+    "volume_db": -18.0,
+    "fade_in_seconds": 0.8,
+    "fade_out_seconds": 2.5,
+    "fade_curve": "qsin",
+    "duck": true,
+    "duck_ratio": 8.0,
+    "duck_threshold_db": -26.0,
+    "duck_attack_ms": 5.0,
+    "duck_release_ms": 300.0
+  },
+  "subtitles": {
+    "max_chars": 22,
+    "max_lines": 2,
+    "font_name": "Noto Sans KR",
+    "font_size": 58,
+    "margin_v": 300,
+    "outline": 3,
+    "shadow": 1,
+    "primary_color": "&H00FFFFFF",
+    "outline_color": "&H00000000",
+    "wrap_mode": "word"
+  },
+  "output": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "crf": 20,
+    "preset": "medium",
+    "audio_bitrate": "192k",
+    "background_blur": 24,
+    "background_brightness": -0.06,
+    "loudnorm": {
+      "enabled": true,
+      "target_lufs": -14.0,
+      "true_peak_db": -1.5,
+      "lra": 11.0
+    }
+  },
+  "thumbnail": {
+    "headline": "Stop the Smell in 3 Steps",
+    "subheadline": "Baking soda · Gasket · Full dry",
+    "badge": "HOME TIPS",
+    "accent_color": "#FFD400",
+    "background": "",
+    "font_file": ""
+  },
+  "disclosure": "Voice narrated with AI.",
+  "hashtags": ["#shorts", "#cleaningtips", "#tumbler", "#homehacks", "#kitchentips", "#howto", "#satisfying"],
+  "description_hook": "Stop a smelly tumbler in 3 easy steps",
+  "cta": "Follow for more quick home tips."
+}

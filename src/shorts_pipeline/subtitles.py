@@ -30,7 +30,27 @@ class Cue:
         return "\n".join(self.lines)
 
 
-def _wrap_lines(text: str, start: int, end: int, max_chars: int) -> list[tuple[int, int]]:
+def _has_hangul(text: str) -> bool:
+    return any("\uac00" <= char <= "\ud7a3" or "\u3130" <= char <= "\u318f" for char in text)
+
+
+def resolve_wrap_mode(text: str, wrap_mode: str = "auto") -> str:
+    """Return ``char`` or ``word`` for ``text``.
+
+    ``char`` wrapping (hard cut at ``max_chars``) suits Hangul, where breaking a
+    syllable is normal. ``word`` wrapping keeps Latin words whole and is used
+    automatically for text without Hangul (English scripts, URLs, codes).
+    """
+    if wrap_mode == "char":
+        return "char"
+    if wrap_mode == "word":
+        return "word"
+    if wrap_mode != "auto":
+        raise ValueError(f"unknown wrap_mode: {wrap_mode!r} (expected auto, char or word)")
+    return "char" if _has_hangul(text) else "word"
+
+
+def _wrap_lines_char(text: str, start: int, end: int, max_chars: int) -> list[tuple[int, int]]:
     """Wrap ``text[start:end]`` into line spans of at most ``max_chars`` characters."""
     lines: list[tuple[int, int]] = []
     index = start
@@ -57,9 +77,64 @@ def _wrap_lines(text: str, start: int, end: int, max_chars: int) -> list[tuple[i
     return lines
 
 
-def _fit_span(text: str, start: int, end: int, max_chars: int, max_lines: int) -> list[tuple[int, int]]:
+def _tokens(text: str, start: int, end: int) -> list[tuple[int, int]]:
+    tokens: list[tuple[int, int]] = []
+    index = start
+    while index < end:
+        while index < end and text[index].isspace():
+            index += 1
+        if index >= end:
+            break
+        token_end = index
+        while token_end < end and not text[token_end].isspace():
+            token_end += 1
+        tokens.append((index, token_end))
+        index = token_end
+    return tokens
+
+
+def _wrap_lines_word(text: str, start: int, end: int, max_chars: int) -> list[tuple[int, int]]:
+    """Wrap ``text[start:end]`` at word boundaries, never splitting a Latin word."""
+    lines: list[tuple[int, int]] = []
+    line_start: int | None = None
+    line_end: int | None = None
+    for token_start, token_end in _tokens(text, start, end):
+        if token_end - token_start > max_chars:
+            if line_start is not None and line_end is not None:
+                lines.append((line_start, line_end))
+                line_start = line_end = None
+            # A single token longer than a line (e.g. a URL): hard split as a last resort.
+            index = token_start
+            while index < token_end:
+                cut = min(token_end, index + max_chars)
+                lines.append((index, cut))
+                index = cut
+            continue
+        if line_start is None or line_end is None:
+            line_start, line_end = token_start, token_end
+        elif token_end - line_start <= max_chars:
+            line_end = token_end
+        else:
+            lines.append((line_start, line_end))
+            line_start, line_end = token_start, token_end
+    if line_start is not None and line_end is not None:
+        lines.append((line_start, line_end))
+    return lines
+
+
+def _wrap_lines(
+    text: str, start: int, end: int, max_chars: int, mode: str = "char"
+) -> list[tuple[int, int]]:
+    if mode == "word":
+        return _wrap_lines_word(text, start, end, max_chars)
+    return _wrap_lines_char(text, start, end, max_chars)
+
+
+def _fit_span(
+    text: str, start: int, end: int, max_chars: int, max_lines: int, mode: str = "char"
+) -> list[tuple[int, int]]:
     """Split a sentence span into pieces that each wrap to at most ``max_lines`` lines."""
-    lines = _wrap_lines(text, start, end, max_chars)
+    lines = _wrap_lines(text, start, end, max_chars, mode)
     if len(lines) <= max_lines:
         return [(start, end)]
     if end - start <= max_chars:
@@ -77,27 +152,37 @@ def _fit_span(text: str, start: int, end: int, max_chars: int, max_lines: int) -
         # A single very long token without spaces: cut at the maximum cue capacity.
         chunk = max_chars * max_lines
         cut = min(end, start + chunk)
-        return [(start, cut)] + _fit_span(text, cut, end, max_chars, max_lines)
-    return _fit_span(text, start, split, max_chars, max_lines) + _fit_span(
-        text, split + 1, end, max_chars, max_lines
+        return [(start, cut)] + _fit_span(text, cut, end, max_chars, max_lines, mode)
+    return _fit_span(text, start, split, max_chars, max_lines, mode) + _fit_span(
+        text, split + 1, end, max_chars, max_lines, mode
     )
 
 
-def split_cue_spans(text: str, *, max_chars: int, max_lines: int) -> list[tuple[int, int]]:
-    """Return ``(start, end)`` character spans for each subtitle cue of ``text``."""
+def split_cue_spans(
+    text: str, *, max_chars: int, max_lines: int, wrap_mode: str = "char"
+) -> list[tuple[int, int]]:
+    """Return ``(start, end)`` character spans for each subtitle cue of ``text``.
+
+    A cue ends after `.` `!` `?` (or their full-width forms) when the sentence
+    terminator is followed by whitespace or the end of the text, so decimals such
+    as `3.5` or version strings like `v1.1` are kept in one cue.
+    """
     if not text or max_chars < 1 or max_lines < 1:
         return []
+    mode = resolve_wrap_mode(text, wrap_mode)
     raw_spans: list[tuple[int, int]] = []
     start = 0
     for index, char in enumerate(text):
         if char in ".!?。！？":
-            raw_spans.append((start, index + 1))
-            start = index + 1
+            next_char = text[index + 1] if index + 1 < len(text) else ""
+            if next_char == "" or next_char.isspace() or next_char in "\"'\u201d\u2019)]}":
+                raw_spans.append((start, index + 1))
+                start = index + 1
     if start < len(text):
         raw_spans.append((start, len(text)))
     spans: list[tuple[int, int]] = []
     for span_start, span_end in raw_spans:
-        spans.extend(_fit_span(text, span_start, span_end, max_chars, max_lines))
+        spans.extend(_fit_span(text, span_start, span_end, max_chars, max_lines, mode))
     cleaned: list[tuple[int, int]] = []
     for span_start, span_end in spans:
         while span_start < span_end and text[span_start].isspace():
@@ -143,8 +228,9 @@ def build_cues(
         if len(alignment) != len(text):
             alignment = estimate_alignment(text, timing.duration_raw)
         scene_end_raw = timing.offset_raw + timing.duration_raw
+        wrap_mode = resolve_wrap_mode(text, settings.wrap_mode)
         for span_start, span_end in split_cue_spans(
-            text, max_chars=settings.max_chars, max_lines=settings.max_lines
+            text, max_chars=settings.max_chars, max_lines=settings.max_lines, wrap_mode=wrap_mode
         ):
             span = _span_timing(alignment, span_start, span_end)
             if span is None:
@@ -153,7 +239,7 @@ def build_cues(
             cue_end = max(cue_start, min(timing.offset_raw + span[1], scene_end_raw))
             lines = tuple(
                 text[line_start:line_end]
-                for line_start, line_end in _wrap_lines(text, span_start, span_end, settings.max_chars)
+                for line_start, line_end in _wrap_lines(text, span_start, span_end, settings.max_chars, wrap_mode)
             )
             if lines:
                 raw_cues.append((cue_start, cue_end, lines))

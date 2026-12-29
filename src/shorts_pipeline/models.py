@@ -23,6 +23,10 @@ PRESETS = (
     "slower",
     "veryslow",
 )
+# Subset of ffmpeg's afade curves that behave sensibly for music fades.
+FADE_CURVES = ("tri", "qsin", "hsin", "esin", "log", "par", "exp", "qua", "cub", "squ", "cbr")
+# auto = char wrap when the text contains Hangul, word wrap otherwise.
+WRAP_MODES = ("auto", "char", "word")
 
 
 class ScriptError(ValueError):
@@ -112,6 +116,22 @@ class BgmSettings:
     volume_db: float = -18.0
     fade_in_seconds: float = 0.8
     fade_out_seconds: float = 2.5
+    fade_curve: str = "tri"  # ffmpeg afade curve for both fades (tri = ffmpeg default)
+    duck: bool = False  # sidechain-compress the BGM under the narration
+    duck_ratio: float = 8.0
+    duck_threshold_db: float = -26.0
+    duck_attack_ms: float = 5.0
+    duck_release_ms: float = 300.0
+
+
+@dataclass(frozen=True)
+class LoudnormSettings:
+    """EBU R128 loudness normalisation applied to the final audio mix."""
+
+    enabled: bool = False
+    target_lufs: float = -14.0
+    true_peak_db: float = -1.5
+    lra: float = 11.0
 
 
 @dataclass(frozen=True)
@@ -125,6 +145,7 @@ class SubtitleSettings:
     shadow: int = 1
     primary_color: str = "&H00FFFFFF"
     outline_color: str = "&H00000000"
+    wrap_mode: str = "auto"  # auto | char (Korean) | word (Latin scripts)
 
 
 @dataclass(frozen=True)
@@ -137,6 +158,7 @@ class OutputSettings:
     audio_bitrate: str = "192k"
     background_blur: int = 24
     background_brightness: float = -0.06
+    loudnorm: LoudnormSettings = LoudnormSettings()
 
 
 @dataclass(frozen=True)
@@ -218,6 +240,9 @@ def _parse_scenes(raw: Any) -> tuple[Scene, ...]:
 def _parse_bgm(raw: Any) -> BgmSettings:
     data = _as_dict(raw, "bgm")
     defaults = BgmSettings()
+    fade_curve = _require_str(data.get("fade_curve", defaults.fade_curve), "bgm.fade_curve", max_len=10)
+    if fade_curve not in FADE_CURVES:
+        raise _field_error("bgm.fade_curve", f"must be one of: {', '.join(FADE_CURVES)}")
     return BgmSettings(
         file=_require_str(data.get("file", defaults.file), "bgm.file", allow_empty=True, max_len=300),
         volume_db=_number(data.get("volume_db", defaults.volume_db), "bgm.volume_db", minimum=-60.0, maximum=0.0),
@@ -233,12 +258,36 @@ def _parse_bgm(raw: Any) -> BgmSettings:
             minimum=0.5,
             maximum=10.0,
         ),
+        fade_curve=fade_curve,
+        duck=_boolean(data.get("duck", defaults.duck), "bgm.duck"),
+        duck_ratio=_number(data.get("duck_ratio", defaults.duck_ratio), "bgm.duck_ratio", minimum=1.0, maximum=20.0),
+        duck_threshold_db=_number(
+            data.get("duck_threshold_db", defaults.duck_threshold_db),
+            "bgm.duck_threshold_db",
+            minimum=-60.0,
+            maximum=0.0,
+        ),
+        duck_attack_ms=_number(
+            data.get("duck_attack_ms", defaults.duck_attack_ms),
+            "bgm.duck_attack_ms",
+            minimum=0.01,
+            maximum=500.0,
+        ),
+        duck_release_ms=_number(
+            data.get("duck_release_ms", defaults.duck_release_ms),
+            "bgm.duck_release_ms",
+            minimum=10.0,
+            maximum=5000.0,
+        ),
     )
 
 
 def _parse_subtitles(raw: Any) -> SubtitleSettings:
     data = _as_dict(raw, "subtitles")
     defaults = SubtitleSettings()
+    wrap_mode = _require_str(data.get("wrap_mode", defaults.wrap_mode), "subtitles.wrap_mode", max_len=10)
+    if wrap_mode not in WRAP_MODES:
+        raise _field_error("subtitles.wrap_mode", f"must be one of: {', '.join(WRAP_MODES)}")
     return SubtitleSettings(
         max_chars=_integer(data.get("max_chars", defaults.max_chars), "subtitles.max_chars", minimum=6, maximum=40),
         max_lines=_integer(data.get("max_lines", defaults.max_lines), "subtitles.max_lines", minimum=1, maximum=3),
@@ -249,6 +298,28 @@ def _parse_subtitles(raw: Any) -> SubtitleSettings:
         shadow=_integer(data.get("shadow", defaults.shadow), "subtitles.shadow", minimum=0, maximum=10),
         primary_color=_require_str(data.get("primary_color", defaults.primary_color), "subtitles.primary_color", max_len=20),
         outline_color=_require_str(data.get("outline_color", defaults.outline_color), "subtitles.outline_color", max_len=20),
+        wrap_mode=wrap_mode,
+    )
+
+
+def _parse_loudnorm(raw: Any) -> LoudnormSettings:
+    data = _as_dict(raw, "output.loudnorm")
+    defaults = LoudnormSettings()
+    return LoudnormSettings(
+        enabled=_boolean(data.get("enabled", defaults.enabled), "output.loudnorm.enabled"),
+        target_lufs=_number(
+            data.get("target_lufs", defaults.target_lufs),
+            "output.loudnorm.target_lufs",
+            minimum=-30.0,
+            maximum=-8.0,
+        ),
+        true_peak_db=_number(
+            data.get("true_peak_db", defaults.true_peak_db),
+            "output.loudnorm.true_peak_db",
+            minimum=-9.0,
+            maximum=0.0,
+        ),
+        lra=_number(data.get("lra", defaults.lra), "output.loudnorm.lra", minimum=1.0, maximum=50.0),
     )
 
 
@@ -274,6 +345,7 @@ def _parse_output(raw: Any) -> OutputSettings:
             minimum=-1.0,
             maximum=1.0,
         ),
+        loudnorm=_parse_loudnorm(data.get("loudnorm")),
     )
 
 

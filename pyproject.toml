@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "elevenlabs-shorts-pipeline-ko"
-version = "0.1.0"
+version = "1.1.0"
 description = "Korean YouTube Shorts pipeline: script JSON -> ElevenLabs TTS with timestamps -> SRT/ASS subtitles -> BGM fade-out -> ffmpeg 9:16 render -> thumbnail template"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -12,7 +12,7 @@ license = { text = "MIT" }
 authors = [{ name = "Sangseon Lee" }]
 keywords = ["elevenlabs", "tts", "shorts", "korean", "ffmpeg", "subtitles", "automation"]
 classifiers = [
-  "Development Status :: 3 - Alpha",
+  "Development Status :: 5 - Production/Stable",
   "Intended Audience :: Developers",
   "License :: OSI Approved :: MIT License",
   "Programming Language :: Python :: 3",

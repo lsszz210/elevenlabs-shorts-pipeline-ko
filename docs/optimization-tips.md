@@ -41,6 +41,14 @@ own channel.
 - Use instrumental music only; vocals fight the narration.
 - A short fade-in (`fade_in_seconds: 0.8`) avoids a click at the start.
 - `alimiter=limit=0.95` prevents clipping when narration and BGM peak together.
+- `bgm.fade_curve` (e.g. `qsin` or `hsin`) changes the fade shape from ffmpeg's
+  linear `tri` default.
+- `bgm.duck: true` sidechain-compresses the BGM under speech so the voice stays
+  clear without lowering the music for the whole video.
+- `output.loudnorm.enabled: true` normalises the final mix to −14 LUFS
+  (`target_lufs`, `true_peak_db`, `lra`), which matches common Shorts targets.
+- For English or mixed scripts, keep `subtitles.wrap_mode: "auto"` or `"word"`
+  and raise `max_chars` to ~20–24 so lines break at word boundaries.
 
 ## Video
 

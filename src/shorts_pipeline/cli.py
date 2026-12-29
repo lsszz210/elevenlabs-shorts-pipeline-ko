@@ -62,6 +62,10 @@ def _cmd_validate(args: argparse.Namespace) -> int:
         f"subtitles max_chars={script.subtitles.max_chars} max_lines={script.subtitles.max_lines} | "
         f"output={script.output.width}x{script.output.height}@{script.output.fps}fps | ffmpeg={config.ffmpeg}"
     )
+    print(
+        f"wrap_mode={script.subtitles.wrap_mode} | bgm curve={script.bgm.fade_curve} duck={script.bgm.duck} | "
+        f"loudnorm={'on' if script.output.loudnorm.enabled else 'off'}"
+    )
     return 0
 
 
